@@ -2,4 +2,9 @@ target/
 .idea/
 .vscode/
 *.log
-.env
+.envapp.jar
+
+Jenkinsfile.backup
+
+app.jar
+Jenkinsfile.backup

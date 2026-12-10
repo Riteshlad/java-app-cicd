@@ -1,6 +1,9 @@
-
 pipeline {
     agent any
+
+    environment {
+        DOCKER_HOST = 'tcp://host.docker.internal:2375'
+    }
 
     stages {
         stage('Checkout') {
@@ -27,6 +30,13 @@ pipeline {
             steps {
                 echo 'Packaging Spring Boot application'
                 sh 'mvn package -DskipTests'
+            }
+        }
+
+        stage('Docker Build') {
+            steps {
+                echo 'Building Docker image'
+                sh 'docker build -t java-app:${BUILD_NUMBER} -t java-app:latest .'
             }
         }
     }
