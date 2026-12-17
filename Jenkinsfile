@@ -39,6 +39,7 @@ pipeline {
         stage('Docker Build') {
             steps {
                 echo 'Building Docker image'
+
                 sh '''
                     docker build \
                     -t java-app:${BUILD_NUMBER} \
@@ -49,25 +50,12 @@ pipeline {
 
         stage('Transfer Image to Minikube') {
             steps {
-                echo 'Exporting and importing Docker image'
+                echo 'Transferring Docker image to Minikube'
 
                 sh '''
-                    IMAGE="java-app:${BUILD_NUMBER}"
-                    ARCHIVE="${WORKSPACE}/java-app-${BUILD_NUMBER}.tar"
-
-                    docker save "$IMAGE" -o "$ARCHIVE"
-
-                    docker cp "$ARCHIVE" \
-                    minikube:/tmp/java-app-${BUILD_NUMBER}.tar
-
-                    docker exec minikube \
-                    ctr -n k8s.io images import \
-                    /tmp/java-app-${BUILD_NUMBER}.tar
-
-                    docker exec minikube \
-                    rm -f /tmp/java-app-${BUILD_NUMBER}.tar
-
-                    rm -f "$ARCHIVE"
+                    docker save java-app:${BUILD_NUMBER} | \
+                    docker exec -i minikube \
+                    ctr -n k8s.io images import -
                 '''
             }
         }
@@ -77,10 +65,11 @@ pipeline {
                 echo 'Deploying application to Kubernetes'
 
                 sh '''
+                    kubectl apply -f k8s/deployment.yaml
+                    kubectl apply -f k8s/service.yaml
+
                     kubectl set image deployment/java-app \
                     java-app=java-app:${BUILD_NUMBER}
-
-                    kubectl apply -f k8s/service.yaml
                 '''
             }
         }
@@ -94,7 +83,7 @@ pipeline {
                     --timeout=180s
 
                     kubectl get deployments
-                    kubectl get pods
+                    kubectl get pods -o wide
                     kubectl get services
                 '''
             }
